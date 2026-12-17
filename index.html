@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#071b2c">
+    <title>Galleon Planisphere</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="game.js" defer></script>
+  </head>
+  <body>
+    <main class="game-shell">
+      <header class="game-header">
+        <div>
+          <p class="eyebrow">A voyage across the unknown</p>
+          <h1>Galleon Planisphere</h1>
+        </div>
+        <div class="level-readout" aria-live="polite">
+          <span class="readout-label">Voyage</span>
+          <strong id="level-counter">01 / 10</strong>
+        </div>
+      </header>
+
+      <section class="game-frame" aria-label="Game area">
+        <canvas
+          id="game-canvas"
+          width="1000"
+          height="600"
+          aria-label="Sail your galleon to the marked destination. Use the arrow keys or WASD to steer."
+        >
+          Your browser does not support the HTML5 canvas.
+        </canvas>
+        <div class="game-message" id="game-message" aria-live="polite">
+          <p class="message-kicker">Chart your course</p>
+          <h2 id="message-title">Ready to sail?</h2>
+          <p id="message-copy">Reach the golden port to continue your voyage.</p>
+          <button id="start-button" type="button">Begin voyage</button>
+        </div>
+      </section>
+
+      <footer class="game-footer">
+        <p id="level-name">The First Crossing</p>
+        <p class="controls-hint">Steer with <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or the arrow keys <span aria-hidden="true">·</span> <kbd>Esc</kbd> to pause</p>
+      </footer>
+    </main>
+  </body>
+</html>

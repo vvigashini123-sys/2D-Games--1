@@ -1,0 +1,220 @@
+:root {
+  color-scheme: dark;
+  font-family: Georgia, "Times New Roman", serif;
+  background: #071b2c;
+  color: #f5e9c9;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(32, 90, 112, 0.3), transparent 60%),
+    #071b2c;
+}
+
+button,
+kbd {
+  font: inherit;
+}
+
+.game-shell {
+  width: min(100% - 32px, 1120px);
+  margin: 0 auto;
+  padding: clamp(24px, 5vw, 56px) 0 32px;
+}
+
+.game-header,
+.game-footer {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.game-header {
+  margin-bottom: 20px;
+}
+
+.eyebrow,
+.readout-label,
+.message-kicker {
+  margin: 0 0 8px;
+  color: #d7ad66;
+  font-family: "Segoe UI", Arial, sans-serif;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+h1 {
+  margin: 0;
+  font-size: clamp(1.8rem, 5vw, 3.2rem);
+  font-weight: 500;
+  letter-spacing: 0.025em;
+}
+
+.level-readout {
+  flex: 0 0 auto;
+  text-align: right;
+}
+
+.readout-label {
+  display: block;
+  margin-bottom: 4px;
+}
+
+.level-readout strong {
+  font-size: 1.25rem;
+  font-weight: 500;
+}
+
+.game-frame {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(226, 190, 123, 0.55);
+  border-radius: 8px;
+  background: #0c526a;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.35);
+}
+
+#game-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 5 / 3;
+}
+
+.game-message {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(5, 24, 37, 0.76);
+  text-align: center;
+  transition: opacity 180ms ease, visibility 180ms ease;
+}
+
+.game-message.is-hidden {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.game-message h2 {
+  margin: 0;
+  font-size: clamp(1.8rem, 5vw, 3rem);
+  font-weight: 500;
+}
+
+.game-message > p:not(.message-kicker) {
+  max-width: 34rem;
+  margin: 12px 0 22px;
+  color: #e2dfd1;
+  font-family: "Segoe UI", Arial, sans-serif;
+  line-height: 1.55;
+}
+
+.game-message button {
+  min-height: 46px;
+  padding: 0 22px;
+  border: 1px solid #e6c27e;
+  border-radius: 3px;
+  background: #d6a957;
+  color: #142a34;
+  cursor: pointer;
+  font-family: "Segoe UI", Arial, sans-serif;
+  font-weight: 700;
+  transition: background 150ms ease, transform 150ms ease;
+}
+
+.game-message button:hover {
+  transform: translateY(-1px);
+  background: #edc87e;
+}
+
+.game-message button:focus-visible {
+  outline: 3px solid #fff4d8;
+  outline-offset: 3px;
+}
+
+.game-footer {
+  align-items: center;
+  margin-top: 15px;
+  color: #d8d1bd;
+  font-family: "Segoe UI", Arial, sans-serif;
+  font-size: 0.9rem;
+}
+
+.game-footer p {
+  margin: 0;
+}
+
+.game-footer #level-name {
+  color: #e4c384;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.05rem;
+}
+
+.controls-hint {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  text-align: right;
+}
+
+kbd {
+  min-width: 1.35rem;
+  padding: 2px 5px;
+  border: 1px solid rgba(245, 233, 201, 0.3);
+  border-radius: 3px;
+  color: #f5e9c9;
+  font-family: "Segoe UI", Arial, sans-serif;
+  font-size: 0.72rem;
+  text-align: center;
+}
+
+@media (max-width: 620px) {
+  .game-shell {
+    width: min(100% - 24px, 1120px);
+  }
+
+  .game-header,
+  .game-footer {
+    align-items: flex-start;
+  }
+
+  .game-footer {
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .controls-hint {
+    flex-wrap: wrap;
+    text-align: left;
+  }
+
+  .level-readout {
+    padding-top: 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}
