@@ -30,11 +30,47 @@
         >
           Your browser does not support the HTML5 canvas.
         </canvas>
-        <div class="game-message" id="game-message" aria-live="polite">
+        <div class="main-menu" id="main-menu">
+          <div class="menu-content">
+            <div class="menu-home" id="menu-home">
+              <p class="menu-kicker">A deep-sea adventure</p>
+              <h2>Galleon<br>Planisphere</h2>
+              <p class="menu-description">Set sail beneath the waves. Discover lost waters and chart your way to legend.</p>
+              <nav class="menu-actions" aria-label="Main menu">
+                <button class="menu-button menu-button-primary" id="play-button" type="button">Play voyage <span aria-hidden="true">→</span></button>
+                <button class="menu-button" id="levels-button" type="button">Level selection</button>
+                <button class="menu-button" id="instructions-button" type="button">How to play</button>
+                <button class="menu-button menu-button-sound" id="sound-button" type="button" aria-pressed="true">Sound: on</button>
+              </nav>
+            </div>
+
+            <section class="menu-panel is-hidden" id="levels-panel" aria-labelledby="levels-title">
+              <p class="menu-kicker">Choose your waters</p>
+              <h2 id="levels-title" tabindex="-1">Select a voyage</h2>
+              <div class="level-grid" id="level-options"></div>
+              <button class="menu-button menu-button-back" type="button" data-menu-back>← Back to menu</button>
+            </section>
+
+            <section class="menu-panel is-hidden" id="instructions-panel" aria-labelledby="instructions-title">
+              <p class="menu-kicker">Your captain's notes</p>
+              <h2 id="instructions-title" tabindex="-1">How to play</h2>
+              <ul class="instructions-list">
+                <li><span>01</span><p>Steer your galleon through the deep with <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or the arrow keys.</p></li>
+                <li><span>02</span><p>Find the glowing port to chart the next sea.</p></li>
+                <li><span>03</span><p>Press <kbd>Esc</kbd> to pause your voyage.</p></li>
+              </ul>
+              <button class="menu-button menu-button-back" type="button" data-menu-back>← Back to menu</button>
+            </section>
+          </div>
+          <div class="menu-caption" aria-hidden="true"><span></span> Beneath the uncharted tide</div>
+        </div>
+
+        <div class="game-message is-hidden" id="game-message" aria-live="polite">
           <p class="message-kicker">Chart your course</p>
           <h2 id="message-title">Ready to sail?</h2>
           <p id="message-copy">Reach the golden port to continue your voyage.</p>
           <button id="start-button" type="button">Begin voyage</button>
+          <button class="return-menu-button" id="return-menu-button" type="button">Return to main menu</button>
         </div>
       </section>
 

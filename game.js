@@ -19,7 +19,7 @@
 
   class GameState {
     constructor() {
-      this.phase = "ready";
+      this.phase = "menu";
       this.levelIndex = 0;
       this.player = { ...LEVELS[0].start };
       this.keys = new Set();
@@ -31,9 +31,18 @@
     }
 
     start() {
-      if (this.phase === "ready" || this.phase === "paused") {
+      if (this.phase === "menu" || this.phase === "paused") {
         this.phase = "playing";
       }
+    }
+
+    beginLevel(index) {
+      if (index < 0 || index >= LEVELS.length) return;
+      this.levelIndex = index;
+      this.player = { ...this.level.start };
+      this.elapsedTime = 0;
+      this.keys.clear();
+      this.phase = "playing";
     }
 
     togglePause() {
@@ -111,10 +120,49 @@
 
     render(state, time) {
       const ctx = this.context;
-      drawOcean(ctx, time);
-      drawRoute(ctx, state.player, state.level.port);
-      drawPort(ctx, state.level.port, time);
-      drawShip(ctx, state.player);
+      if (state.phase === "menu") {
+        drawUnderwater(ctx, time);
+        drawPirateWreck(ctx, time);
+      } else {
+        drawOcean(ctx, time);
+        drawRoute(ctx, state.player, state.level.port);
+        drawPort(ctx, state.level.port, time);
+        drawShip(ctx, state.player);
+      }
+    }
+  }
+
+  class SoundManager {
+    constructor() {
+      this.enabled = true;
+      this.context = null;
+    }
+
+    toggle() {
+      this.enabled = !this.enabled;
+      if (this.enabled) this.play(520, 0.1);
+      return this.enabled;
+    }
+
+    play(frequency = 440, duration = 0.12) {
+      if (!this.enabled) return;
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) return;
+
+      if (!this.context) this.context = new AudioContextClass();
+      if (this.context.state === "suspended") this.context.resume();
+      const oscillator = this.context.createOscillator();
+      const gain = this.context.createGain();
+      const now = this.context.currentTime;
+      oscillator.type = "sine";
+      oscillator.frequency.setValueAtTime(frequency, now);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(0.08, now + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+      oscillator.connect(gain);
+      gain.connect(this.context.destination);
+      oscillator.start(now);
+      oscillator.stop(now + duration);
     }
   }
 
@@ -127,10 +175,20 @@
       this.messageTitle = document.querySelector("#message-title");
       this.messageCopy = document.querySelector("#message-copy");
       this.startButton = document.querySelector("#start-button");
+      this.returnMenuButton = document.querySelector("#return-menu-button");
+      this.mainMenu = document.querySelector("#main-menu");
+      this.menuHome = document.querySelector("#menu-home");
+      this.levelsPanel = document.querySelector("#levels-panel");
+      this.instructionsPanel = document.querySelector("#instructions-panel");
+      this.levelOptions = document.querySelector("#level-options");
+      this.soundButton = document.querySelector("#sound-button");
       this.state = new GameState();
       this.levelManager = new LevelManager(this.state);
       this.renderer = new CanvasRenderer(this.canvas);
+      this.sound = new SoundManager();
       this.lastFrameTime = 0;
+      this.renderedLevelIndex = this.state.levelIndex;
+      this.buildLevelOptions();
       this.bindEvents();
       this.updateInterface();
       requestAnimationFrame((time) => this.frame(time));
@@ -144,6 +202,7 @@
           this.state.keys.add(key);
         } else if (key === "Escape" && (this.state.phase === "playing" || this.state.phase === "paused")) {
           this.state.togglePause();
+          this.state.keys.clear();
           this.updateInterface();
         } else if (key === "Enter" && this.state.phase !== "playing") {
           this.activate();
@@ -156,6 +215,56 @@
 
       window.addEventListener("blur", () => this.state.keys.clear());
       this.startButton.addEventListener("click", () => this.activate());
+      document.querySelector("#play-button").addEventListener("click", () => {
+        this.sound.play(520, 0.1);
+        this.state.start();
+        this.updateInterface();
+      });
+      document.querySelector("#levels-button").addEventListener("click", () => this.showMenuPanel("levels"));
+      document.querySelector("#instructions-button").addEventListener("click", () => this.showMenuPanel("instructions"));
+      this.soundButton.addEventListener("click", () => {
+        const enabled = this.sound.toggle();
+        this.soundButton.textContent = `Sound: ${enabled ? "on" : "off"}`;
+        this.soundButton.setAttribute("aria-pressed", String(enabled));
+      });
+      this.returnMenuButton.addEventListener("click", () => this.returnToMenu());
+      document.querySelectorAll("[data-menu-back]").forEach((button) => {
+        button.addEventListener("click", () => this.showMenuPanel("home"));
+      });
+    }
+
+    buildLevelOptions() {
+      LEVELS.forEach((level, index) => {
+        const button = document.createElement("button");
+        button.className = "level-option";
+        button.type = "button";
+        button.innerHTML = `<span>${String(index + 1).padStart(2, "0")}</span><strong></strong>`;
+        button.querySelector("strong").textContent = level.name;
+        button.setAttribute("aria-label", `Start level ${index + 1}: ${level.name}`);
+        button.addEventListener("click", () => {
+          this.state.beginLevel(index);
+          this.sound.play(660, 0.16);
+          this.updateInterface();
+        });
+        this.levelOptions.append(button);
+      });
+    }
+
+    showMenuPanel(panel) {
+      this.menuHome.classList.toggle("is-hidden", panel !== "home");
+      this.levelsPanel.classList.toggle("is-hidden", panel !== "levels");
+      this.instructionsPanel.classList.toggle("is-hidden", panel !== "instructions");
+      if (panel === "levels") this.levelsPanel.querySelector("h2").focus();
+      else if (panel === "instructions") this.instructionsPanel.querySelector("h2").focus();
+      else document.querySelector("#levels-button").focus();
+      this.sound.play(390, 0.08);
+    }
+
+    returnToMenu() {
+      this.state.phase = "menu";
+      this.state.keys.clear();
+      this.showMenuPanel("home");
+      this.updateInterface();
     }
 
     activate() {
@@ -169,16 +278,19 @@
       this.levelName.textContent = this.state.level.name;
 
       const messages = {
-        ready: ["Ready to sail?", "Reach the golden port to continue your voyage.", "Begin voyage"],
         paused: ["Voyage paused", "Take a moment to study your chart, then set sail again.", "Resume voyage"],
         won: ["A world charted", "You have crossed all ten seas. The Galleon Planisphere is complete.", "Sail again"],
-        playing: ["", "", ""]
       };
-      const [title, copy, button] = messages[this.state.phase];
-      this.messageTitle.textContent = title;
-      this.messageCopy.textContent = copy;
-      this.startButton.textContent = button;
-      this.message.classList.toggle("is-hidden", this.state.phase === "playing");
+      const shouldShowMessage = this.state.phase === "paused" || this.state.phase === "won";
+      this.mainMenu.classList.toggle("is-hidden", this.state.phase !== "menu");
+      this.message.classList.toggle("is-hidden", !shouldShowMessage);
+      this.returnMenuButton.classList.toggle("is-hidden", this.state.phase !== "paused" && this.state.phase !== "won");
+      if (shouldShowMessage) {
+        const [title, copy, button] = messages[this.state.phase];
+        this.messageTitle.textContent = title;
+        this.messageCopy.textContent = copy;
+        this.startButton.textContent = button;
+      }
     }
 
     frame(timestamp) {
@@ -189,11 +301,150 @@
 
       if (this.state.phase === "playing") {
         this.levelManager.update(deltaTime);
+        if (this.state.levelIndex !== this.renderedLevelIndex || this.state.phase === "won") {
+          this.sound.play(this.state.phase === "won" ? 820 : 660, 0.2);
+          this.renderedLevelIndex = this.state.levelIndex;
+        }
         this.updateInterface();
       }
       this.renderer.render(this.state, timestamp / 1000);
       requestAnimationFrame((time) => this.frame(time));
     }
+  }
+
+  function drawUnderwater(ctx, time) {
+    const gradient = ctx.createLinearGradient(0, 0, 0, WORLD.height);
+    gradient.addColorStop(0, "#0b6670");
+    gradient.addColorStop(0.38, "#084756");
+    gradient.addColorStop(1, "#031e2d");
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, WORLD.width, WORLD.height);
+
+    ctx.save();
+    for (let beam = 0; beam < 5; beam += 1) {
+      const x = 70 + beam * 210;
+      const sway = Math.sin(time * 0.28 + beam) * 35;
+      const light = ctx.createLinearGradient(x + sway, 0, x - 115 + sway, WORLD.height * 0.88);
+      light.addColorStop(0, "rgba(102, 232, 210, 0.12)");
+      light.addColorStop(1, "rgba(102, 232, 210, 0)");
+      ctx.fillStyle = light;
+      ctx.beginPath();
+      ctx.moveTo(x - 15 + sway, 0);
+      ctx.lineTo(x + 24 + sway, 0);
+      ctx.lineTo(x - 115 + sway, WORLD.height);
+      ctx.lineTo(x - 260 + sway, WORLD.height);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    ctx.strokeStyle = "rgba(88, 215, 198, 0.09)";
+    ctx.lineWidth = 2;
+    for (let row = 0; row < 7; row += 1) {
+      ctx.beginPath();
+      for (let x = 0; x <= WORLD.width; x += 24) {
+        const y = 55 + row * 78 + Math.sin(x * 0.009 + time * 0.55 + row) * 7;
+        if (x === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+
+    for (let bubble = 0; bubble < 24; bubble += 1) {
+      const x = ((bubble * 137 + Math.sin(time * 0.4 + bubble) * 28) % WORLD.width + WORLD.width) % WORLD.width;
+      const y = WORLD.height - ((time * (14 + bubble % 11) + bubble * 83) % (WORLD.height + 30));
+      ctx.beginPath();
+      ctx.arc(x, y, 1.5 + (bubble % 3), 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(172, 245, 225, 0.27)";
+      ctx.fill();
+    }
+    ctx.restore();
+
+    ctx.fillStyle = "rgba(2, 20, 27, 0.66)";
+    ctx.beginPath();
+    ctx.moveTo(0, WORLD.height - 44);
+    for (let x = 0; x <= WORLD.width; x += 40) {
+      ctx.lineTo(x, WORLD.height - 44 + Math.sin(x * 0.015) * 12);
+    }
+    ctx.lineTo(WORLD.width, WORLD.height);
+    ctx.lineTo(0, WORLD.height);
+    ctx.closePath();
+    ctx.fill();
+
+    drawSeaweed(ctx, 48, WORLD.height - 46);
+    drawSeaweed(ctx, WORLD.width - 92, WORLD.height - 40);
+    drawSeaweed(ctx, WORLD.width - 42, WORLD.height - 46);
+  }
+
+  function drawSeaweed(ctx, x, baseY) {
+    ctx.save();
+    ctx.strokeStyle = "rgba(28, 132, 112, 0.65)";
+    ctx.lineWidth = 5;
+    ctx.lineCap = "round";
+    for (let stem = 0; stem < 3; stem += 1) {
+      ctx.beginPath();
+      ctx.moveTo(x + stem * 8, baseY);
+      ctx.quadraticCurveTo(x + stem * 8 - 13, baseY - 30, x + stem * 8 + Math.sin(stem) * 8, baseY - 58 - stem * 8);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawPirateWreck(ctx, time) {
+    ctx.save();
+    ctx.translate(698, 342 + Math.sin(time * 0.45) * 4);
+    ctx.rotate(-0.035);
+    ctx.fillStyle = "rgba(2, 20, 28, 0.76)";
+    ctx.strokeStyle = "rgba(95, 188, 171, 0.3)";
+    ctx.lineWidth = 3;
+
+    ctx.beginPath();
+    ctx.moveTo(-172, 4);
+    ctx.lineTo(165, 4);
+    ctx.lineTo(119, 68);
+    ctx.quadraticCurveTo(-4, 102, -130, 63);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    for (const mast of [-72, 0, 72]) {
+      ctx.lineWidth = 8;
+      ctx.beginPath();
+      ctx.moveTo(mast, 6);
+      ctx.lineTo(mast + (mast === 72 ? 7 : -2), -150);
+      ctx.stroke();
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(mast - 40, -105);
+      ctx.lineTo(mast + 43, -105);
+      ctx.stroke();
+      ctx.fillStyle = "rgba(7, 37, 45, 0.8)";
+      ctx.beginPath();
+      ctx.moveTo(mast, -145);
+      ctx.lineTo(mast - 44, -108);
+      ctx.lineTo(mast + 36, -108);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    ctx.strokeStyle = "rgba(95, 188, 171, 0.34)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-72, -150);
+    ctx.lineTo(0, -185);
+    ctx.lineTo(79, -143);
+    ctx.stroke();
+
+    ctx.fillStyle = "rgba(3, 25, 34, 0.86)";
+    ctx.beginPath();
+    ctx.moveTo(3, -184);
+    ctx.lineTo(44, -173);
+    ctx.lineTo(5, -157);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = "rgba(95, 188, 171, 0.3)";
+    ctx.stroke();
+    ctx.restore();
   }
 
   function drawOcean(ctx, time) {
